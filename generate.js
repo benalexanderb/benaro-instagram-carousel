@@ -5,440 +5,144 @@ const path = require('path');
 async function main() {
   const satori = (await import('satori')).default || require('satori');
   const { Resvg } = require('@resvg/resvg-js');
-
   const W = 1080, H = 1350;
-  const TODAY = '2026-11-09';
-  const OUTPUT_DIR = path.join(__dirname, 'output', `carousel_${TODAY}`, 'slides');
+  const TODAY = new Date().toISOString().slice(0, 10);
+  const OUT = path.join(__dirname, 'output', `carousel_${TODAY}`, 'slides');
+  fs.mkdirSync(OUT, { recursive: true });
 
   const fontDir = path.join(__dirname, 'node_modules/@fontsource/outfit/files');
   const fonts = [400, 500, 600, 700, 800].flatMap(w => [
     { name: 'Outfit', weight: w, style: 'normal', data: fs.readFileSync(path.join(fontDir, `outfit-latin-${w}-normal.woff`)) },
     { name: 'Outfit', weight: w, style: 'normal', data: fs.readFileSync(path.join(fontDir, `outfit-latin-ext-${w}-normal.woff`)) },
   ]);
+  const logoB64 = 'data:image/jpeg;base64,' + fs.readFileSync(path.join(__dirname, 'skills/instagram-carousel-skill/templates/benaro-logo.jpg')).toString('base64');
 
-  const logoB64 = 'data:image/jpeg;base64,' + fs.readFileSync(
-    path.join(__dirname, 'skills/instagram-carousel-skill/templates/benaro-logo.jpg')
-  ).toString('base64');
+  const C = { bg: '#001F60', text: '#FFFFFF', soft: '#E5E7EB', muted: '#B6BDCB', card: 'rgba(255,255,255,0.1)', green: '#10B981', red: '#EF4444' };
+  const h = (type, props, ...ch) => ({ type, props: { ...props, children: ch.length === 1 ? ch[0] : ch.length === 0 ? undefined : ch } });
+  const F = 'Outfit';
+  const txt = (t, size, weight, color, extra = {}) => h('span', { style: { display: 'flex', fontSize: `${size}px`, fontWeight: weight, color, fontFamily: F, lineHeight: '1.15', ...extra } }, t);
+  const box = (style, ...ch) => h('div', { style: { display: 'flex', ...style } }, ...ch);
 
-  const C = {
-    bg: '#001F61',
-    bgDark: '#001542',
-    text: '#FFFFFF',
-    textSoft: '#E5E7EB',
-    textMuted: '#9CA3AF',
-    cardBg: 'rgba(255,255,255,0.1)',
-    border: 'rgba(255,255,255,0.2)',
-    green: '#10B981',
-    red: '#EF4444',
-  };
+  const top = (badgeText) => box({ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '28px' },
+    box({ backgroundColor: C.card, padding: '12px 24px', borderRadius: '12px' }, txt(badgeText, 22, 700, C.text, { letterSpacing: '3px' })),
+    h('img', { src: logoB64, width: 120, height: 120, style: { borderRadius: '12px', objectFit: 'cover' } }));
+  const headline = (t, size = 64) => txt(t, size, 800, C.text, { lineHeight: '1.08', letterSpacing: '-1.5px', marginBottom: '14px' });
+  const sub = (t) => txt(t, 28, 500, C.muted, { lineHeight: '1.4', marginBottom: '8px' });
+  const key = (t, accent = C.green) => box({ alignItems: 'center', gap: '16px', backgroundColor: C.card, borderRadius: '16px', padding: '24px 28px', marginTop: '24px' },
+    box({ width: '6px', height: '48px', backgroundColor: accent, borderRadius: '3px' }), txt(t, 26, 600, C.text, { lineHeight: '1.35', flex: 1 }));
+  const handle = () => box({ marginTop: '14px' }, txt('@benarofinanzen', 24, 500, C.muted));
+  const main = (...ch) => box({ flex: 1, flexDirection: 'column', justifyContent: 'center', gap: '24px' }, ...ch);
+  const root = (...ch) => h('div', { style: { display: 'flex', flexDirection: 'column', width: W, height: H, padding: '60px 70px', backgroundColor: C.bg, fontFamily: F } }, ...ch);
+  const card = (color, ...ch) => box({ flex: 1, flexDirection: 'column', gap: '8px', backgroundColor: C.card, borderRadius: '20px', padding: '30px', border: `2px solid ${color}` }, ...ch);
 
-  const h = (type, props, ...ch) => ({
-    type,
-    props: { ...props, children: ch.length === 1 ? ch[0] : ch.length === 0 ? undefined : ch }
-  });
+  // 1 HOOK
+  const s1 = root(top('DAS SIEHST DU NIE'),
+    headline('Diese kleine Zahl kostet dich 41.500 €', 76),
+    sub('Rechenbeispiel: 200 € im Monat, 30 Jahre Sparplan'),
+    main(
+      box({ flexDirection: 'row', gap: '24px' },
+        card(C.red, txt('FONDSKOSTEN', 20, 700, C.muted, { letterSpacing: '2px' }), txt('1,5 %', 84, 800, C.red), txt('pro Jahr', 26, 500, C.soft)),
+        card(C.green, txt('FONDSKOSTEN', 20, 700, C.muted, { letterSpacing: '2px' }), txt('0,2 %', 84, 800, C.green), txt('pro Jahr', 26, 500, C.soft))),
+      box({ justifyContent: 'center', alignItems: 'center', backgroundColor: C.card, borderRadius: '20px', padding: '26px' }, txt('Nur 1,3 Prozentpunkte Unterschied', 32, 700, C.text))),
+    key('Wisch weiter und sieh, wo dein Geld still verschwindet.'), handle());
 
-  function logo() {
-    return h('img', {
-      src: logoB64,
-      width: 100,
-      height: 100,
-      style: { borderRadius: '12px', objectFit: 'cover' }
-    });
-  }
+  // 2 PROBLEM
+  const slice = (label, color, w) => box({ flexDirection: 'row', alignItems: 'center', gap: '16px' },
+    box({ width: '200px' }, txt(label, 24, 600, C.soft)),
+    box({ flex: 1, height: '44px', backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: '10px' }, box({ width: w, height: '44px', backgroundColor: color, borderRadius: '10px' })));
+  const s2 = root(top('DIE UNSICHTBARE GEBÜHR'),
+    headline('Fondskosten werden nie abgebucht', 64),
+    sub('Sie werden still vom Fondswert abgezogen. Du bekommst keine Rechnung.'),
+    main(
+      box({ flexDirection: 'column', gap: '22px', backgroundColor: C.card, borderRadius: '20px', padding: '36px' },
+        txt('Jedes Jahr, Jahr für Jahr', 26, 700, C.muted, { letterSpacing: '1px' }),
+        slice('Dein Fonds', C.green, '100%'),
+        slice('Abzug 1,5 %', C.red, '30%'),
+        slice('Abzug 0,2 %', C.green, '6%')),
+      box({ flexDirection: 'row', gap: '20px' },
+        card(C.red, txt('Kein Kontoauszug', 30, 800, C.text), txt('Die Kosten stehen nirgends als Buchung.', 24, 500, C.soft)),
+        card(C.red, txt('Kein Warnsignal', 30, 800, C.text), txt('Der Wert wächst nur etwas langsamer.', 24, 500, C.soft)))),
+    key('Was du nicht siehst, prüfst du nicht. Genau das macht es teuer.', C.red), handle());
 
-  function topBar(dark = false) {
-    return h('div', {
-      style: { display: 'flex', flexDirection: 'row', justifyContent: 'flex-end', marginBottom: '16px' }
-    }, logo());
-  }
+  // 3 ANNAHMEN
+  const s3 = root(top('DAS RECHENBEISPIEL'),
+    headline('Zwei Sparer, ein Unterschied', 64),
+    sub('Gleiche Einzahlung, gleiche Marktentwicklung, nur die Kosten sind anders.'),
+    main(
+      box({ flexDirection: 'row', gap: '20px' },
+        card(C.muted, txt('200 €', 52, 800, C.text), txt('Sparrate pro Monat', 24, 500, C.soft)),
+        card(C.muted, txt('30', 52, 800, C.text), txt('Jahre Laufzeit', 24, 500, C.soft)),
+        card(C.muted, txt('6 %', 52, 800, C.text), txt('Rendite p.a. vor Kosten', 24, 500, C.soft))),
+      box({ flexDirection: 'row', gap: '20px' },
+        card(C.red, txt('SPARERIN A', 20, 700, C.muted, { letterSpacing: '2px' }), txt('1,5 %', 64, 800, C.red), txt('Kosten pro Jahr, z. B. aktiver Fonds', 24, 500, C.soft)),
+        card(C.green, txt('SPARER B', 20, 700, C.muted, { letterSpacing: '2px' }), txt('0,2 %', 64, 800, C.green), txt('Kosten pro Jahr, z. B. Welt-ETF', 24, 500, C.soft)))),
+    key('Reine Modellrechnung, keine Prognose. Kosten werden jährlich vom Wert abgezogen.', C.muted), handle());
 
-  function badge(text) {
-    return h('div', { style: { display: 'flex', marginBottom: '14px' } },
-      h('span', {
-        style: {
-          display: 'flex', fontSize: '20px', fontWeight: 700, letterSpacing: '3px',
-          color: C.text, backgroundColor: C.cardBg, padding: '10px 22px', borderRadius: '12px',
-          fontFamily: 'Outfit'
-        }
-      }, text)
-    );
-  }
+  // 4 ERGEBNIS
+  const maxH = 520, a = 151877, b = 193387;
+  const bar = (v, color, label, val) => box({ flex: 1, flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: '12px' },
+    txt(val, 44, 800, color), box({ width: '100%', height: `${Math.round(maxH * v / b)}px`, backgroundColor: color, borderRadius: '16px 16px 0 0' }), txt(label, 24, 600, C.soft));
+  const s4 = root(top('DAS ERGEBNIS'),
+    headline('Nach 30 Jahren fehlen 41.510 €', 64),
+    main(
+      box({ flexDirection: 'row', gap: '40px', alignItems: 'flex-end', height: `${maxH + 120}px`, backgroundColor: C.card, borderRadius: '20px', padding: '36px 40px 24px' },
+        bar(a, C.red, 'Mit 1,5 % Kosten', '151.877 €'),
+        bar(b, C.green, 'Mit 0,2 % Kosten', '193.387 €')),
+      box({ justifyContent: 'center', backgroundColor: 'rgba(239,68,68,0.15)', border: `2px solid ${C.red}`, borderRadius: '20px', padding: '22px' }, txt('Differenz: 41.510 € weniger Vermögen', 32, 800, C.text))),
+    key('Eingezahlt haben beide gleich viel: 72.000 €.', C.red), handle());
 
-  function headline(text, size = 64) {
-    return h('span', {
-      style: {
-        fontSize: `${size}px`, fontWeight: 800, color: C.text,
-        lineHeight: '1.08', letterSpacing: '-1.5px', marginBottom: '8px',
-        fontFamily: 'Outfit'
-      }
-    }, text);
-  }
+  // 5 GEWINN-ANTEIL
+  const s5 = root(top('WARUM DAS SO WEH TUT'),
+    headline('Die Kosten fressen ein Drittel deines Gewinns', 60),
+    sub('Vom Gewinn bleibt bei hohen Kosten deutlich weniger übrig.'),
+    main(
+      box({ flexDirection: 'column', gap: '12px', backgroundColor: C.card, borderRadius: '20px', padding: '32px' },
+        txt('0,2 % Kosten: 121.387 € Gewinn', 26, 700, C.green),
+        box({ flexDirection: 'row', height: '56px', borderRadius: '12px' },
+          box({ width: '37%', backgroundColor: 'rgba(255,255,255,0.35)', borderRadius: '12px 0 0 12px', alignItems: 'center', justifyContent: 'center' }, txt('72.000 €', 22, 700, C.bg)),
+          box({ width: '63%', backgroundColor: C.green, borderRadius: '0 12px 12px 0', alignItems: 'center', justifyContent: 'center' }, txt('Gewinn', 22, 700, C.bg))),
+        txt('1,5 % Kosten: 79.877 € Gewinn', 26, 700, C.red, { marginTop: '16px' }),
+        box({ flexDirection: 'row', height: '56px', borderRadius: '12px' },
+          box({ width: '37%', backgroundColor: 'rgba(255,255,255,0.35)', borderRadius: '12px 0 0 12px', alignItems: 'center', justifyContent: 'center' }, txt('72.000 €', 22, 700, C.bg)),
+          box({ width: '41%', backgroundColor: C.red, alignItems: 'center', justifyContent: 'center' }, txt('Gewinn', 22, 700, C.bg)),
+          box({ width: '22%', backgroundColor: 'rgba(239,68,68,0.25)', borderRadius: '0 12px 12px 0', border: `2px solid ${C.red}` }))),
+      box({ alignItems: 'center', gap: '24px', backgroundColor: C.card, borderRadius: '20px', padding: '28px' },
+        txt('−34 %', 72, 800, C.red), txt('weniger Gewinn bei gleichem Einsatz', 28, 600, C.text, { flex: 1 }))),
+    key('Wenige Zehntel Prozent wirken über Jahrzehnte wie ein Hebel gegen dich.', C.red), handle());
 
-  function subline(text) {
-    return h('span', {
-      style: {
-        fontSize: '28px', fontWeight: 500, color: C.textMuted,
-        lineHeight: '1.5', marginTop: '8px', fontFamily: 'Outfit'
-      }
-    }, text);
-  }
+  // 6 CHECKLISTE
+  const row = (n, t, d) => box({ alignItems: 'center', gap: '24px', backgroundColor: C.card, borderRadius: '20px', padding: '28px 30px' },
+    box({ width: '64px', height: '64px', borderRadius: '32px', backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' }, txt(n, 32, 800, C.bg)),
+    box({ flexDirection: 'column', gap: '6px', flex: 1 }, txt(t, 32, 800, C.text), txt(d, 24, 500, C.soft, { lineHeight: '1.3' })));
+  const s6 = root(top('DEIN KOSTEN-CHECK'),
+    headline('Wo du die Kosten findest', 64),
+    main(
+      row('1', 'Laufende Kosten (TER)', 'Steht im Basisinformationsblatt deines Fonds oder ETFs.'),
+      row('2', 'Ordergebühren', 'Was kostet jeder Kauf oder Sparplan-Termin im Depot?'),
+      row('3', 'Depotführung', 'Gibt es eine Grundgebühr oder Extrakosten pro Jahr?'),
+      row('4', 'Ausgabeaufschlag', 'Wird beim Kauf ein Prozentsatz sofort abgezogen?')),
+    key('Vergleiche immer die Gesamtkosten, nicht nur eine Zahl.'), handle());
 
-  function keyLearning(text, accent = C.text) {
-    return h('div', {
-      style: {
-        display: 'flex', alignItems: 'center', gap: '14px',
-        backgroundColor: C.cardBg, borderRadius: '16px', padding: '22px 28px', marginTop: '20px'
-      }
-    },
-      h('div', { style: { display: 'flex', width: '6px', minHeight: '40px', backgroundColor: accent, borderRadius: '3px' } }),
-      h('span', { style: { fontSize: '26px', fontWeight: 600, color: C.text, lineHeight: '1.4', fontFamily: 'Outfit' } }, text)
-    );
-  }
+  // 7 CTA
+  const s7 = root(top('DEIN NÄCHSTER SCHRITT'),
+    headline('Mach zum Jahreswechsel deinen Kosten-Check', 66),
+    main(
+      box({ flexDirection: 'row', gap: '20px' },
+        card(C.green, box({ width: '56px', height: '56px', borderRadius: '28px', backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' }, txt('1', 32, 800, C.bg)), txt('Fonds und ETFs notieren', 28, 700, C.text)),
+        card(C.green, box({ width: '56px', height: '56px', borderRadius: '28px', backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' }, txt('2', 32, 800, C.bg)), txt('Kosten je Produkt vergleichen', 28, 700, C.text)),
+        card(C.green, box({ width: '56px', height: '56px', borderRadius: '28px', backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' }, txt('3', 32, 800, C.bg)), txt('Teure Positionen hinterfragen', 28, 700, C.text))),
+      box({ flexDirection: 'column', gap: '12px', backgroundColor: C.card, borderRadius: '20px', padding: '36px' },
+        txt('Welche Kosten zahlt dein Depot aktuell?', 40, 800, C.text, { lineHeight: '1.2' }),
+        txt('Schreib es in die Kommentare oder speichere dir den Post für deinen Jahresend-Check.', 26, 500, C.soft, { lineHeight: '1.4' }))),
+    key('Folge @benarofinanzen für mehr Finanzwissen, das sich rechnet.'),
+    box({ marginTop: '14px' }, txt('Keine Anlageberatung. Modellrechnung mit angenommenen 6 % Rendite p.a.', 20, 500, C.muted)));
 
-  function igHandle() {
-    return h('div', { style: { display: 'flex', marginTop: '12px' } },
-      h('span', { style: { fontSize: '24px', fontWeight: 500, color: C.textMuted, fontFamily: 'Outfit' } }, '@benarofinanzen')
-    );
-  }
-
-  function slideRoot(bgColor, children) {
-    return h('div', {
-      style: {
-        display: 'flex', flexDirection: 'column', width: W, height: H,
-        padding: '60px 70px', backgroundColor: bgColor, fontFamily: 'Outfit'
-      }
-    }, ...children);
-  }
-
-  // ─── SLIDE 1: HOOK ───────────────────────────────────────────────────────────
-  const svgCountdown = `<svg width="860" height="300" viewBox="0 0 860 300" xmlns="http://www.w3.org/2000/svg">
-    <circle cx="130" cy="150" r="110" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.3)" stroke-width="4"/>
-    <circle cx="130" cy="150" r="110" fill="none" stroke="#10B981" stroke-width="8" stroke-dasharray="440 692" stroke-linecap="round" transform="rotate(-90 130 150)"/>
-    <circle cx="310" cy="150" r="80" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.2)" stroke-width="3"/>
-    <circle cx="490" cy="150" r="80" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.2)" stroke-width="3"/>
-    <circle cx="670" cy="150" r="80" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.2)" stroke-width="3"/>
-  </svg>`;
-  const svgCountdownSrc = `data:image/svg+xml;base64,${Buffer.from(svgCountdown).toString('base64')}`;
-
-  const slide1 = slideRoot(C.bg, [
-    topBar(),
-    badge('BREAKING: 01.01.2027'),
-    headline('7 Wochen. Dann startet das neue Altersvorsorge-Depot.', 56),
-    subline('Der größte Rentensystem-Wandel seit 25 Jahren.'),
-    h('div', { style: { display: 'flex', flex: '1', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', gap: '16px' } },
-      h('img', { src: svgCountdownSrc, width: 860, height: 300, style: { objectFit: 'contain' } }),
-      h('div', { style: { display: 'flex', flexDirection: 'row', gap: '24px', justifyContent: 'center' } },
-        h('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' } },
-          h('span', { style: { fontSize: '96px', fontWeight: 800, color: C.green, lineHeight: '1', fontFamily: 'Outfit' } }, '7'),
-          h('span', { style: { fontSize: '24px', fontWeight: 600, color: C.textMuted, letterSpacing: '2px', fontFamily: 'Outfit' } }, 'WOCHEN')
-        ),
-        h('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', marginLeft: '60px' } },
-          h('span', { style: { fontSize: '64px', fontWeight: 800, color: C.textSoft, lineHeight: '1', fontFamily: 'Outfit' } }, '49'),
-          h('span', { style: { fontSize: '22px', fontWeight: 600, color: C.textMuted, letterSpacing: '2px', fontFamily: 'Outfit' } }, 'TAGE')
-        ),
-        h('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', marginLeft: '40px' } },
-          h('span', { style: { fontSize: '64px', fontWeight: 800, color: C.textSoft, lineHeight: '1', fontFamily: 'Outfit' } }, '1.176'),
-          h('span', { style: { fontSize: '22px', fontWeight: 600, color: C.textMuted, letterSpacing: '2px', fontFamily: 'Outfit' } }, 'STUNDEN')
-        )
-      )
-    ),
-    keyLearning('Wer jetzt handelt, profitiert ab dem ersten Tag.', C.green),
-    igHandle(),
-  ]);
-
-  // ─── SLIDE 2: PROBLEM (STAT HERO) ────────────────────────────────────────────
-  const svgRentenniveau = `<svg width="860" height="260" viewBox="0 0 860 260" xmlns="http://www.w3.org/2000/svg">
-    <rect x="40" y="20" width="140" height="220" rx="10" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.15)" stroke-width="2"/>
-    <rect x="40" y="130" width="140" height="110" rx="6" fill="rgba(239,68,68,0.3)"/>
-    <rect x="40" y="20" width="140" height="110" rx="6" fill="rgba(239,68,68,0.6)"/>
-    <rect x="220" y="20" width="140" height="220" rx="10" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.15)" stroke-width="2"/>
-    <rect x="220" y="98" width="140" height="142" rx="6" fill="rgba(239,68,68,0.15)"/>
-    <rect x="220" y="20" width="140" height="78" rx="6" fill="rgba(239,68,68,0.5)"/>
-    <rect x="400" y="20" width="140" height="220" rx="10" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.1)" stroke-width="2"/>
-    <rect x="400" y="80" width="140" height="160" rx="6" fill="rgba(255,255,255,0.03)"/>
-    <rect x="400" y="20" width="140" height="60" rx="6" fill="rgba(239,68,68,0.3)"/>
-    <rect x="580" y="20" width="240" height="220" rx="10" fill="rgba(16,185,129,0.1)" stroke="rgba(16,185,129,0.3)" stroke-width="2"/>
-    <rect x="600" y="40" width="200" height="180" rx="8" fill="rgba(16,185,129,0.15)"/>
-  </svg>`;
-  const svgRentenniveauSrc = `data:image/svg+xml;base64,${Buffer.from(svgRentenniveau).toString('base64')}`;
-
-  const slide2 = slideRoot(C.bgDark, [
-    topBar(),
-    badge('DAS PROBLEM'),
-    headline('Das Rentenniveau sinkt auf 43 %', 54),
-    subline('Was bleibt dir im Alter wirklich?'),
-    h('div', { style: { display: 'flex', flex: '1', flexDirection: 'column', justifyContent: 'center', gap: '20px' } },
-      h('img', { src: svgRentenniveauSrc, width: 860, height: 260, style: { objectFit: 'contain' } }),
-      h('div', { style: { display: 'flex', flexDirection: 'row', gap: '14px' } },
-        h('div', { style: { display: 'flex', flex: '1', flexDirection: 'column', backgroundColor: 'rgba(239,68,68,0.12)', borderRadius: '16px', padding: '20px 24px', gap: '6px', border: '1px solid rgba(239,68,68,0.3)' } },
-          h('span', { style: { fontSize: '36px', fontWeight: 800, color: C.red, fontFamily: 'Outfit' } }, '43 %'),
-          h('span', { style: { fontSize: '22px', fontWeight: 500, color: C.textSoft, lineHeight: '1.3', fontFamily: 'Outfit' } }, 'Rentenniveau bis 2040')
-        ),
-        h('div', { style: { display: 'flex', flex: '1', flexDirection: 'column', backgroundColor: 'rgba(239,68,68,0.12)', borderRadius: '16px', padding: '20px 24px', gap: '6px', border: '1px solid rgba(239,68,68,0.3)' } },
-          h('span', { style: { fontSize: '36px', fontWeight: 800, color: C.red, fontFamily: 'Outfit' } }, '1.200 EUR'),
-          h('span', { style: { fontSize: '22px', fontWeight: 500, color: C.textSoft, lineHeight: '1.3', fontFamily: 'Outfit' } }, 'monatliche Rentenlücke')
-        ),
-        h('div', { style: { display: 'flex', flex: '1', flexDirection: 'column', backgroundColor: 'rgba(16,185,129,0.1)', borderRadius: '16px', padding: '20px 24px', gap: '6px', border: '1px solid rgba(16,185,129,0.3)' } },
-          h('span', { style: { fontSize: '36px', fontWeight: 800, color: C.green, fontFamily: 'Outfit' } }, '540 EUR'),
-          h('span', { style: { fontSize: '22px', fontWeight: 500, color: C.textSoft, lineHeight: '1.3', fontFamily: 'Outfit' } }, 'staatliche Förderung p.a.')
-        )
-      )
-    ),
-    keyLearning('78 % der Deutschen unterschätzen, wie viel ihnen im Alter fehlt.', C.red),
-    igHandle(),
-  ]);
-
-  // ─── SLIDE 3: DIE LÖSUNG (Kontrast: Riester vs. AV-Depot) ───────────────────
-  const slide3 = slideRoot(C.bg, [
-    topBar(),
-    badge('DIE LÖSUNG'),
-    headline('Das Altersvorsorge-Depot schlägt Riester in allen Punkten', 48),
-    h('div', { style: { display: 'flex', flex: '1', flexDirection: 'column', justifyContent: 'center', gap: '16px' } },
-      h('div', { style: { display: 'flex', flexDirection: 'row', gap: '14px' } },
-        h('div', { style: { display: 'flex', flex: '1', flexDirection: 'column', backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: '20px', padding: '28px', gap: '14px', border: '1px solid rgba(255,255,255,0.1)' } },
-          h('span', { style: { fontSize: '20px', fontWeight: 700, letterSpacing: '2px', color: C.textMuted, fontFamily: 'Outfit' } }, 'RIESTER-RENTE'),
-          h('div', { style: { display: 'flex', width: '100%', height: '3px', backgroundColor: 'rgba(239,68,68,0.5)', borderRadius: '2px' } }),
-          h('span', { style: { fontSize: '26px', fontWeight: 600, color: C.textSoft, lineHeight: '1.4', fontFamily: 'Outfit', textDecoration: 'line-through', opacity: '0.6' } }, '1,8 % Kosten p.a.'),
-          h('span', { style: { fontSize: '26px', fontWeight: 600, color: C.textSoft, lineHeight: '1.4', fontFamily: 'Outfit', textDecoration: 'line-through', opacity: '0.6' } }, 'Komplizierte Regeln'),
-          h('span', { style: { fontSize: '26px', fontWeight: 600, color: C.textSoft, lineHeight: '1.4', fontFamily: 'Outfit', textDecoration: 'line-through', opacity: '0.6' } }, 'Eingeschränkte ETFs')
-        ),
-        h('div', { style: { display: 'flex', flex: '1', flexDirection: 'column', backgroundColor: 'rgba(16,185,129,0.1)', borderRadius: '20px', padding: '28px', gap: '14px', border: '1px solid rgba(16,185,129,0.3)' } },
-          h('span', { style: { fontSize: '20px', fontWeight: 700, letterSpacing: '2px', color: C.green, fontFamily: 'Outfit' } }, 'AV-DEPOT 2027'),
-          h('div', { style: { display: 'flex', width: '100%', height: '3px', backgroundColor: C.green, borderRadius: '2px' } }),
-          h('span', { style: { fontSize: '26px', fontWeight: 600, color: C.text, lineHeight: '1.4', fontFamily: 'Outfit' } }, 'ab 0,1 % Kosten p.a.'),
-          h('span', { style: { fontSize: '26px', fontWeight: 600, color: C.text, lineHeight: '1.4', fontFamily: 'Outfit' } }, 'Einfache Einrichtung'),
-          h('span', { style: { fontSize: '26px', fontWeight: 600, color: C.text, lineHeight: '1.4', fontFamily: 'Outfit' } }, 'Alle ETFs wählbar')
-        )
-      ),
-      h('div', { style: { display: 'flex', flexDirection: 'row', gap: '14px' } },
-        h('div', { style: { display: 'flex', flex: '1', flexDirection: 'row', alignItems: 'center', gap: '14px', backgroundColor: C.cardBg, borderRadius: '16px', padding: '20px 24px' } },
-          h('div', { style: { display: 'flex', width: '12px', height: '12px', borderRadius: '6px', backgroundColor: C.green } }),
-          h('span', { style: { fontSize: '24px', fontWeight: 600, color: C.text, lineHeight: '1.3', fontFamily: 'Outfit' } }, 'Bis zu 1.800 EUR staatliche Förderung pro Jahr')
-        ),
-        h('div', { style: { display: 'flex', flex: '1', flexDirection: 'row', alignItems: 'center', gap: '14px', backgroundColor: C.cardBg, borderRadius: '16px', padding: '20px 24px' } },
-          h('div', { style: { display: 'flex', width: '12px', height: '12px', borderRadius: '6px', backgroundColor: C.green } }),
-          h('span', { style: { fontSize: '24px', fontWeight: 600, color: C.text, lineHeight: '1.3', fontFamily: 'Outfit' } }, 'Staatlich zertifiziert und reguliert')
-        )
-      )
-    ),
-    keyLearning('16 Millionen Riester-Sparer stehen jetzt vor einer wichtigen Entscheidung.'),
-    igHandle(),
-  ]);
-
-  // ─── SLIDE 4: CHECKLISTE (5 Schritte) ───────────────────────────────────────
-  const steps = [
-    { num: '01', text: 'Anbieter vergleichen (Trade Republic, Scalable, ING)', pct: 20 },
-    { num: '02', text: 'Für Warteliste deines Wunsch-Anbieters anmelden', pct: 40 },
-    { num: '03', text: 'Monatlichen Betrag festlegen (empfohlen: mind. 50 EUR)', pct: 60 },
-    { num: '04', text: 'Steueridentifikationsnummer bereithalten', pct: 80 },
-    { num: '05', text: 'Am 01.01.2027 sofort Depot eröffnen und Dauerauftrag einrichten', pct: 100 },
-  ];
-
-  const slide4 = slideRoot(C.bgDark, [
-    topBar(),
-    badge('DEINE CHECKLISTE'),
-    headline('5 Schritte vor dem 01.01.2027', 58),
-    h('div', { style: { display: 'flex', flex: '1', flexDirection: 'column', justifyContent: 'center', gap: '12px' } },
-      ...steps.map(s =>
-        h('div', {
-          style: {
-            display: 'flex', flexDirection: 'column', gap: '8px',
-            padding: '18px 24px', backgroundColor: C.cardBg, borderRadius: '16px'
-          }
-        },
-          h('div', { style: { display: 'flex', alignItems: 'center', gap: '16px' } },
-            h('span', { style: { fontSize: '32px', fontWeight: 800, color: s.pct === 100 ? C.green : 'rgba(255,255,255,0.4)', minWidth: '52px', fontFamily: 'Outfit' } }, s.num),
-            h('span', { style: { fontSize: '24px', fontWeight: 600, color: C.text, lineHeight: '1.3', fontFamily: 'Outfit' } }, s.text)
-          ),
-          h('div', { style: { display: 'flex', height: '5px', backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: '3px', overflow: 'hidden' } },
-            h('div', { style: { display: 'flex', width: `${s.pct}%`, height: '5px', backgroundColor: s.pct === 100 ? C.green : 'rgba(255,255,255,0.4)', borderRadius: '3px' } })
-          )
-        )
-      )
-    ),
-    keyLearning('Schritt 1 dauert 10 Minuten. Die anderen noch weniger.', C.green),
-    igHandle(),
-  ]);
-
-  // ─── SLIDE 5: ANBIETER VERGLEICH ─────────────────────────────────────────────
-  const providers = [
-    { name: 'Trade Republic', zins: '3,0 %', sparplan: 'ab 1 EUR', extra: 'Größte Nutzerbasis', color: 'rgba(255,255,255,0.08)', accent: C.text },
-    { name: 'Scalable Capital', zins: '4,0 %', sparplan: 'ab 1 EUR', extra: '8.000+ ETFs', color: 'rgba(255,255,255,0.08)', accent: C.textSoft },
-    { name: 'ING', zins: '3,25 %', sparplan: 'ab 1 EUR', extra: 'Vollbank + Depot', color: 'rgba(255,255,255,0.08)', accent: C.textSoft },
-  ];
-
-  const slide5 = slideRoot(C.bg, [
-    topBar(),
-    badge('ANBIETER IM VERGLEICH'),
-    headline('Diese 3 starten am 01.01.2027', 58),
-    subline('Alle kostenlos. Alle vorbereitet.'),
-    h('div', { style: { display: 'flex', flex: '1', flexDirection: 'column', justifyContent: 'center', gap: '14px' } },
-      ...providers.map((p, i) =>
-        h('div', {
-          style: {
-            display: 'flex', flexDirection: 'row', alignItems: 'center',
-            backgroundColor: i === 0 ? 'rgba(16,185,129,0.1)' : C.cardBg,
-            border: i === 0 ? '2px solid rgba(16,185,129,0.4)' : '1px solid rgba(255,255,255,0.1)',
-            borderRadius: '18px', padding: '22px 28px', gap: '20px'
-          }
-        },
-          h('div', {
-            style: {
-              display: 'flex', width: '52px', height: '52px', borderRadius: '12px',
-              backgroundColor: i === 0 ? C.green : 'rgba(255,255,255,0.1)',
-              alignItems: 'center', justifyContent: 'center', flexShrink: '0'
-            }
-          },
-            h('span', { style: { fontSize: '20px', fontWeight: 800, color: '#FFFFFF', fontFamily: 'Outfit' } }, `${i + 1}`)
-          ),
-          h('div', { style: { display: 'flex', flex: '1', flexDirection: 'column', gap: '4px' } },
-            h('span', { style: { fontSize: '28px', fontWeight: 700, color: i === 0 ? C.green : C.text, fontFamily: 'Outfit' } }, p.name),
-            h('span', { style: { fontSize: '22px', fontWeight: 500, color: C.textMuted, fontFamily: 'Outfit' } }, p.extra)
-          ),
-          h('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' } },
-            h('span', { style: { fontSize: '26px', fontWeight: 700, color: C.text, fontFamily: 'Outfit' } }, p.zins),
-            h('span', { style: { fontSize: '20px', fontWeight: 500, color: C.textMuted, fontFamily: 'Outfit' } }, 'Tagesgeld p.a.')
-          )
-        )
-      ),
-      h('div', { style: { display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '12px', backgroundColor: 'rgba(16,185,129,0.08)', borderRadius: '14px', padding: '16px 24px' } },
-        h('div', { style: { display: 'flex', width: '10px', height: '10px', borderRadius: '5px', backgroundColor: C.green } }),
-        h('span', { style: { fontSize: '24px', fontWeight: 600, color: C.textSoft, fontFamily: 'Outfit' } }, 'Wartelisten bei allen drei Anbietern bereits offen')
-      )
-    ),
-    keyLearning('Tipp: Melde dich bei allen drei an. Eröffnen kannst du erst ab 01.01.2027.'),
-    igHandle(),
-  ]);
-
-  // ─── SLIDE 6: FÖRDERUNG DETAILS ───────────────────────────────────────────────
-  const foerderungen = [
-    { title: 'Grundförderung', betrag: '300 EUR/Jahr', detail: '50 % auf erste 600 EUR Einzahlung' },
-    { title: 'Höchstförderung', betrag: '1.800 EUR/Jahr', detail: 'mit Kinderzulage (3+ Kinder)' },
-    { title: 'Kinderbonus', betrag: '300 EUR/Kind', detail: 'Zusätzlich pro Kind unter 18' },
-  ];
-
-  const slide6 = slideRoot(C.bgDark, [
-    topBar(),
-    badge('SO VIEL BEKOMMST DU'),
-    headline('Die staatliche Förderung im Detail', 52),
-    h('div', { style: { display: 'flex', flex: '1', flexDirection: 'column', justifyContent: 'center', gap: '16px' } },
-      h('div', { style: { display: 'flex', flexDirection: 'row', gap: '14px' } },
-        ...foerderungen.map((f, i) =>
-          h('div', {
-            style: {
-              display: 'flex', flex: '1', flexDirection: 'column', gap: '10px',
-              backgroundColor: i === 0 ? 'rgba(16,185,129,0.12)' : C.cardBg,
-              borderRadius: '20px', padding: '24px',
-              border: i === 0 ? '1px solid rgba(16,185,129,0.3)' : '1px solid rgba(255,255,255,0.1)'
-            }
-          },
-            h('span', { style: { fontSize: '20px', fontWeight: 700, letterSpacing: '1px', color: i === 0 ? C.green : C.textMuted, fontFamily: 'Outfit' } }, f.title.toUpperCase()),
-            h('span', { style: { fontSize: '30px', fontWeight: 800, color: C.text, lineHeight: '1.1', fontFamily: 'Outfit' } }, f.betrag),
-            h('span', { style: { fontSize: '20px', fontWeight: 500, color: C.textMuted, lineHeight: '1.4', fontFamily: 'Outfit' } }, f.detail)
-          )
-        )
-      ),
-      h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px', backgroundColor: C.cardBg, borderRadius: '18px', padding: '24px 28px' } },
-        h('span', { style: { fontSize: '22px', fontWeight: 700, color: C.textMuted, letterSpacing: '2px', fontFamily: 'Outfit' } }, 'RECHENBEISPIEL'),
-        h('div', { style: { display: 'flex', height: '3px', backgroundColor: C.border, borderRadius: '2px' } }),
-        h('span', { style: { fontSize: '26px', fontWeight: 600, color: C.text, lineHeight: '1.5', fontFamily: 'Outfit' } },
-          'Familie mit 2 Kindern: 100 EUR/Monat einzahlen'),
-        h('div', { style: { display: 'flex', flexDirection: 'row', gap: '8px', alignItems: 'center' } },
-          h('span', { style: { fontSize: '24px', fontWeight: 500, color: C.textSoft, fontFamily: 'Outfit' } }, 'Eigenleistung: 1.200 EUR/Jahr'),
-          h('span', { style: { fontSize: '24px', fontWeight: 500, color: C.textMuted, fontFamily: 'Outfit' } }, '+'),
-          h('span', { style: { fontSize: '26px', fontWeight: 700, color: C.green, fontFamily: 'Outfit' } }, 'Foerderung: 900 EUR/Jahr')
-        )
-      )
-    ),
-    keyLearning('75 % Förderquote bei Familien mit 2 Kindern — das schlägt jede Riester-Police.', C.green),
-    igHandle(),
-  ]);
-
-  // ─── SLIDE 7: LEARNINGS + TAKEAWAYS ──────────────────────────────────────────
-  const learnings = [
-    { num: '01', text: 'Jetzt Anbieter vergleichen und für Warteliste anmelden', pct: 33 },
-    { num: '02', text: 'Monatlichen Sparbetrag festlegen — schon ab 1 EUR/Monat möglich', pct: 66 },
-    { num: '03', text: 'Am 01.01.2027 sofort starten — Förderung gilt rückwirkend für 2027', pct: 100 },
-  ];
-
-  const slide7 = slideRoot(C.bg, [
-    topBar(),
-    badge('DEINE 3 TAKEAWAYS'),
-    headline('Das nimmst du mit', 58),
-    h('div', { style: { display: 'flex', flex: '1', flexDirection: 'column', justifyContent: 'center', gap: '14px' } },
-      ...learnings.map(l =>
-        h('div', {
-          style: {
-            display: 'flex', flexDirection: 'column', gap: '10px',
-            padding: '24px 28px', backgroundColor: C.cardBg, borderRadius: '18px'
-          }
-        },
-          h('div', { style: { display: 'flex', alignItems: 'center', gap: '18px' } },
-            h('span', { style: { fontSize: '40px', fontWeight: 800, color: l.pct === 100 ? C.green : C.text, minWidth: '60px', fontFamily: 'Outfit' } }, l.num),
-            h('span', { style: { fontSize: '26px', fontWeight: 600, color: C.text, lineHeight: '1.3', fontFamily: 'Outfit' } }, l.text)
-          ),
-          h('div', { style: { display: 'flex', height: '6px', backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: '3px', overflow: 'hidden' } },
-            h('div', { style: { display: 'flex', width: `${l.pct}%`, height: '6px', backgroundColor: l.pct === 100 ? C.green : C.text, borderRadius: '3px' } })
-          )
-        )
-      ),
-      h('div', { style: { display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '14px', backgroundColor: 'rgba(16,185,129,0.1)', borderRadius: '16px', padding: '22px 28px', border: '1px solid rgba(16,185,129,0.3)' } },
-        h('div', { style: { display: 'flex', width: '6px', minHeight: '40px', backgroundColor: C.green, borderRadius: '3px' } }),
-        h('span', { style: { fontSize: '26px', fontWeight: 600, color: C.text, lineHeight: '1.4', fontFamily: 'Outfit' } }, 'In 7 Wochen ist der Startschuss. Fang jetzt mit der Vorbereitung an.')
-      )
-    ),
-    igHandle(),
-  ]);
-
-  // ─── SLIDE 8: CTA ─────────────────────────────────────────────────────────────
-  const slide8 = slideRoot(C.bgDark, [
-    h('div', { style: { display: 'flex', flexDirection: 'column', flex: '1', alignItems: 'center', justifyContent: 'center', gap: '32px' } },
-      h('img', { src: logoB64, width: 140, height: 140, style: { borderRadius: '24px', objectFit: 'cover' } }),
-      badge('JETZT HANDELN'),
-      h('span', {
-        style: {
-          fontSize: '52px', fontWeight: 800, color: C.text,
-          lineHeight: '1.15', letterSpacing: '-1.5px', textAlign: 'center',
-          maxWidth: '860px', fontFamily: 'Outfit'
-        }
-      }, 'Bei welchem Anbieter öffnest du dein Altersvorsorge-Depot?'),
-      h('span', {
-        style: { fontSize: '28px', fontWeight: 500, color: C.textMuted, textAlign: 'center', fontFamily: 'Outfit' }
-      }, 'Schreib es in die Kommentare 👇'),
-      h('div', { style: { display: 'flex', flexDirection: 'row', gap: '14px', marginTop: '8px' } },
-        h('div', { style: { display: 'flex', backgroundColor: C.cardBg, borderRadius: '50px', padding: '14px 28px' } },
-          h('span', { style: { fontSize: '24px', fontWeight: 600, color: C.text, fontFamily: 'Outfit' } }, 'Trade Republic')
-        ),
-        h('div', { style: { display: 'flex', backgroundColor: C.cardBg, borderRadius: '50px', padding: '14px 28px' } },
-          h('span', { style: { fontSize: '24px', fontWeight: 600, color: C.text, fontFamily: 'Outfit' } }, 'Scalable')
-        ),
-        h('div', { style: { display: 'flex', backgroundColor: C.cardBg, borderRadius: '50px', padding: '14px 28px' } },
-          h('span', { style: { fontSize: '24px', fontWeight: 600, color: C.text, fontFamily: 'Outfit' } }, 'ING')
-        )
-      )
-    ),
-    h('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', paddingBottom: '0px' } },
-      h('span', { style: { fontSize: '26px', fontWeight: 600, color: C.textMuted, fontFamily: 'Outfit' } }, 'Folge uns für mehr Finanzwissen:'),
-      h('span', { style: { fontSize: '28px', fontWeight: 700, color: C.text, fontFamily: 'Outfit' } }, '@benarofinanzen')
-    ),
-  ]);
-
-  const slides = [slide1, slide2, slide3, slide4, slide5, slide6, slide7, slide8];
-
+  const slides = [s1, s2, s3, s4, s5, s6, s7];
   for (let i = 0; i < slides.length; i++) {
     const svg = await satori(slides[i], { width: W, height: H, fonts });
-    const resvg = new Resvg(svg, { fitTo: { mode: 'width', value: W } });
-    const pngData = resvg.render();
-    const pngPath = path.join(OUTPUT_DIR, `slide-${String(i + 1).padStart(2, '0')}.png`);
-    fs.writeFileSync(pngPath, pngData.asPng());
-    console.log(`Slide ${i + 1}/${slides.length} generiert: ${pngPath}`);
+    const png = new Resvg(svg, { fitTo: { mode: 'width', value: W } }).render().asPng();
+    fs.writeFileSync(path.join(OUT, `slide-0${i + 1}.png`), png);
+    console.log('slide', i + 1);
   }
-
-  console.log('\nAlle Slides erfolgreich generiert!');
-  console.log(`Ausgabe: ${OUTPUT_DIR}`);
 }
-
-main().catch(e => {
-  console.error('Fehler:', e);
-  process.exit(1);
-});
+main().catch(e => { console.error(e); process.exit(1); });
